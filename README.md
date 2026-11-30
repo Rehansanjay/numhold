@@ -32,6 +32,8 @@ Left of the arrow: cut off without numhold. Right: with it.
 
 **On real phone lines:** calls to five voice-AI demo lines in India cut off 1 of 16 paused numbers, but only because the agents waited about 2.1 s after everything. See [docs/real-calls.md](docs/real-calls.md).
 
+**Early-start predictors:** [Rabel Bell](https://github.com/rabellabs/bell-benchmark) doesn't end turns. It starts the LLM early on a guess that the sentence is finished, and drops that reply if the caller keeps talking. Rabel ran Bell over the same 461 pauses ([results](https://github.com/rabellabs/bell-benchmark/issues/1)). It guessed "finished" at 4 of them (0.9%: English 3 of 160, Hindi 1 of 301), all mid-number. Each guess costs one LLM call that gets thrown away; it never cuts the caller off. numhold would have held 2 of the 4. One of the others was a full ten-digit number the caller then added to. The other was said as "eight crore forty seven...", a form numhold doesn't read yet.
+
 ## Use it with Pipecat
 
 ```python
