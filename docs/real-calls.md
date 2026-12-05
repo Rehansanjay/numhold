@@ -48,7 +48,7 @@ up to 2 s. Everything else gets the detector's own answer.
 
 | Turn detection | Cut off without | With numhold |
 |---|---|---|
-| LiveKit turn detector, tuned fast | 39% | 12% |
+| LiveKit turn detector, tuned fast | 39% | 11% |
 | Pipecat Smart Turn v3 | 30% | 8% |
 | Silence timer, 0.5 s | 18% | 6% |
 

@@ -19,10 +19,10 @@ Same Pipecat bot (Smart Turn v3, Pipecat 1.15), same caller audio, a 1 s pause i
 
 | Turn detection | English | Hindi | All |
 |---|---|---|---|
-| Silence timer, 0.5 s | 11% -> 3% | 27% -> 9% | 18% -> 6% |
+| Silence timer, 0.5 s | 11% -> 3% | 27% -> 8% | 18% -> 6% |
 | Pipecat Smart Turn v3 | 28% -> 5% | 33% -> 12% | 30% -> 8% |
 | LiveKit turn detector, default settings | 6% -> 2% | 9% -> 4% | 8% -> 3% |
-| LiveKit turn detector, tuned fast | 40% -> 9% | 38% -> 16% | 39% -> 12% |
+| LiveKit turn detector, tuned fast | 40% -> 9% | 38% -> 15% | 39% -> 11% |
 
 Left of the arrow: cut off without numhold. Right: with it.
 
@@ -32,7 +32,7 @@ Left of the arrow: cut off without numhold. Right: with it.
 
 **On real phone lines:** calls to five voice-AI demo lines in India cut off 1 of 16 paused numbers, but only because the agents waited about 2.1 s after everything. See [docs/real-calls.md](docs/real-calls.md).
 
-**Early-start predictors:** [Rabel Bell](https://github.com/rabellabs/bell-benchmark) doesn't end turns. It starts the LLM early on a guess that the sentence is finished, and drops that reply if the caller keeps talking. Rabel ran Bell over the same 461 pauses ([results](https://github.com/rabellabs/bell-benchmark/issues/1)). It guessed "finished" at 4 of them (0.9%: English 3 of 160, Hindi 1 of 301), all mid-number. Each guess costs one LLM call that gets thrown away; it never cuts the caller off. numhold would have held 2 of the 4. One of the others was a full ten-digit number the caller then added to. The other was said as "eight crore forty seven...", a form numhold doesn't read yet.
+**Early-start predictors:** [Rabel Bell](https://github.com/rabellabs/bell-benchmark) doesn't end turns. It starts the LLM early on a guess that the sentence is finished, and drops that reply if the caller keeps talking. Rabel ran Bell over the same 461 pauses ([results](https://github.com/rabellabs/bell-benchmark/issues/1)). It guessed "finished" at 4 of them (0.9%: English 3 of 160, Hindi 1 of 301), all mid-number. Each guess costs one LLM call that gets thrown away; it never cuts the caller off. numhold holds 3 of the 4. The other was a full ten-digit number the caller then added to. It held 2 until it learned to read numbers said in groups, such as "eight crore forty seven...".
 
 ## Use it with Pipecat
 
@@ -87,7 +87,7 @@ number_in_progress("9840012345", asked="What's your mobile number?")
 ## Limits
 
 - The clips are people **reading prompted sentences** (AI4Bharat Svarah and Lahaja), resampled to 8 kHz. They are not real phone calls. The phone band isn't the cause: on the original 16 kHz audio Smart Turn still cuts off 27% of numbers (English 24%, Hindi 30%). Callers reading a number off a card probably pause longer than this, so real cut-off rates may be higher.
-- English and Hindi only. It knows mobile numbers, PIN codes, OTPs, Aadhaar, UAN, IFSC, and generic "number / ID / account". It works on digits said one at a time or written as digits. It does not hold for amounts ("twenty thousand").
+- English and Hindi only. It knows mobile numbers, PIN codes, OTPs, Aadhaar, UAN, IFSC, and generic "number / ID / account". It works on digits said one at a time, written as digits, or read in groups after a lead-in ("ninety eight four zero", "eight crore forty seven"; English group words only). It does not hold for amounts ("twenty thousand").
 - It reads the transcript, so it can only hold if the speech-to-text has caught up with the words before the pause. In the live tests (Deepgram streaming) it had.
 - Agents that wait a long time before replying (1.5 s and more) rarely cut people off. They pay for it on every reply instead. numhold is for agents that want to reply fast.
 - Smart Turn's numbers move a little with the onnxruntime version: 30% with onnxruntime 1.31, 32% with 1.24, on the same model file. Scores near the 0.5 threshold flip.

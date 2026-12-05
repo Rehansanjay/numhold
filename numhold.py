@@ -34,6 +34,15 @@ DIGIT_WORDS = {
     "पांच": "5", "पाँच": "5", "छह": "6", "छः": "6", "छे": "6", "चे": "6", "सात": "7", "आठ": "8", "नौ": "9",
 }
 REPEAT = {"double": 2, "triple": 3, "डबल": 2, "ट्रिपल": 3}
+# Numbers read in groups: "ninety eight four zero", "eight crore forty seven ...".
+TEENS = {"ten": "10", "eleven": "11", "twelve": "12", "thirteen": "13", "fourteen": "14",
+         "fifteen": "15", "sixteen": "16", "seventeen": "17", "eighteen": "18", "nineteen": "19"}
+TENS = {"twenty": "2", "thirty": "3", "forty": "4", "fourty": "4", "fifty": "5", "sixty": "6",
+        "seventy": "7", "eighty": "8", "ninety": "9"}
+# Scale words inside a number. They add no digits of their own, so counting skips them;
+# a count that comes out short only makes the rule hold a little longer.
+SCALE = {"hundred", "thousand", "lakh", "lac", "lakhs", "crore", "crores",
+         "सौ", "हज़ार", "हजार", "लाख", "करोड़", "करोड"}
 DEV = str.maketrans("०१२३४५६७८९", "0123456789")
 
 
@@ -43,21 +52,35 @@ def _tokens(text):
     return re.findall(r"[\wऀ-ॣ०-ॿ']+|[:\-]", text)
 
 
-def _trailing_digits(tokens):
+def _trailing_digits(tokens, scale=True):
     """Digits at the end of the transcript, and the index where they start."""
-    digits, i, pending_repeat = "", len(tokens), 1
+    digits, i, unit_next = "", len(tokens), False
     while i > 0:
         t = tokens[i - 1]
+        unit = False
         if t.isdigit():
             digits = t + digits
         elif t in DIGIT_WORDS:
             digits = DIGIT_WORDS[t] + digits
+            unit = digits[0] != "0"
+        elif t in TEENS:
+            digits = TEENS[t] + digits
+        elif t in TENS:
+            # "forty seven" is two digits; "forty" on its own is "40"
+            digits = TENS[t] + ("" if unit_next else "0") + digits
         elif t in REPEAT and digits:
             digits = digits[0] * (REPEAT[t] - 1) + digits
+        elif scale and t in SCALE and digits and i > 1 and _is_number_word(tokens[i - 2]):
+            pass
         else:
             break
+        unit_next = unit
         i -= 1
     return digits, i
+
+
+def _is_number_word(t):
+    return t.isdigit() or t in DIGIT_WORDS or t in TEENS or t in TENS
 
 
 def _cue_before(tokens, end):
@@ -100,7 +123,18 @@ def number_in_progress(text, asked=""):
         lengths = _asked_for(asked)
         if lengths and len(digits) < min(lengths):
             return True, f"{len(digits)} of {min(lengths)}+ digits (agent asked for it)"
+    if lengths is None and start < len(tokens):
+        # with no lead-in, "six hundred seven" may be an amount: count only the digits
+        # after the last scale word, as before scale words were read
+        plain, plain_start = _trailing_digits(tokens, scale=False)
+        if plain_start != start:
+            digits, start = plain, plain_start
+            lengths = _cue_before(tokens, start)
     if lengths is None:
+        if not (tokens[-1].isdigit() or tokens[-1] in DIGIT_WORDS):
+            # "I am twenty": a number said as a word, with nothing announcing it, is
+            # an age or an amount, not the start of a digit-by-digit number
+            return False, ""
         # Digits with no lead-in: hold only while it is too short to be any common number.
         return (len(digits) < 4, "short digit run, no lead-in") if len(digits) < 4 else (False, "")
     if len(digits) < min(lengths):
