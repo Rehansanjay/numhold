@@ -32,6 +32,8 @@ Left of the arrow: cut off without numhold. Right: with it.
 
 **On real phone lines:** calls to five voice-AI demo lines in India cut off 1 of 16 paused numbers, but only because the agents waited about 2.1 s after everything. See [docs/real-calls.md](docs/real-calls.md).
 
+**Turkish phone-line recordings, by someone else:** Doruk Dumlu [ran Smart Turn over Turkish role-play calls](https://github.com/dorukdumlu/santral-numbers/blob/main/streaming/SMART.md). It said "finished" at a pause in 33 of the 41 numbers that had one. numhold wasn't run on this data, so it tests Smart Turn only, and it is small: 30 calls, ten speakers.
+
 **Early-start predictors:** [Rabel Bell](https://github.com/rabellabs/bell-benchmark) doesn't end turns. It starts the LLM early on a guess that the sentence is finished, and drops that reply if the caller keeps talking. Rabel ran Bell over the same 461 pauses ([results](https://github.com/rabellabs/bell-benchmark/issues/1)). It guessed "finished" at 4 of them (0.9%: English 3 of 160, Hindi 1 of 301), all mid-number. Each guess costs one LLM call that gets thrown away; it never cuts the caller off. numhold holds 3 of the 4. The other was a full ten-digit number the caller then added to. It held 2 until it learned to read numbers said in groups, such as "eight crore forty seven...".
 
 ## Use it with Pipecat
