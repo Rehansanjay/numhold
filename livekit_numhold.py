@@ -27,8 +27,8 @@ How long a hold lasts is `max_delay`. The measurements in this repo use 2 s;
 LiveKit's default is 3 s.
 
 Works with turn detectors that score the transcript (MultilingualModel,
-EnglishModel). Not with the streaming audio turn detectors, which LiveKit
-calls a different way. Tested with livekit-agents 1.8.11.
+EnglishModel). For LiveKit's audio turn detector, inference.TurnDetector, use
+livekit_numhold_audio.py. Tested with livekit-agents 1.8.11.
 """
 from __future__ import annotations
 

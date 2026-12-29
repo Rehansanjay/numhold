@@ -21,12 +21,13 @@ Same Pipecat bot (Smart Turn v3, Pipecat 1.15), same caller audio, a 1 s pause i
 |---|---|---|---|
 | Silence timer, 0.5 s | 11% -> 3% | 27% -> 8% | 18% -> 6% |
 | Pipecat Smart Turn v3 | 28% -> 5% | 33% -> 12% | 30% -> 8% |
-| LiveKit turn detector, default settings | 6% -> 2% | 9% -> 4% | 8% -> 3% |
-| LiveKit turn detector, tuned fast | 40% -> 9% | 38% -> 15% | 39% -> 11% |
+| LiveKit audio turn detector (v1-mini), default settings | 15% -> 1% | 22% -> 5% | 18% -> 3% |
+| LiveKit text turn detector, default settings | 6% -> 2% | 9% -> 4% | 8% -> 3% |
+| LiveKit text turn detector, tuned fast | 40% -> 9% | 38% -> 15% | 39% -> 11% |
 
 Left of the arrow: cut off without numhold. Right: with it.
 
-**What it costs:** at the real end of what each speaker said, numhold held 18 of 312 turns (6%), adding up to 2 s before the agent replied.
+**What it costs:** at the real end of what each speaker said, numhold held 18 of 312 turns (6%), adding up to 2 s before the agent replied. With LiveKit's audio detector the average wait at the end went from 603 to 709 ms.
 
 **Control:** at the real end of speech, Smart Turn correctly said "finished" 87% of the time, so the model is working normally on this audio. The mid-number cut-offs are pauses that sound finished.
 
@@ -66,11 +67,24 @@ session = AgentSession(
 )
 ```
 
-When LiveKit asks whether the caller has finished and a number is clearly unfinished, it answers "not finished", so LiveKit waits up to `max_delay` instead of `min_delay`; the caller carrying on cancels the wait as usual. Otherwise the wrapped model answers, unchanged. LiveKit passes the turn detector the conversation so far, so the agent's question is picked up without any extra wiring. `NumberHoldTurnDetector()` with no model works for agents that end turns on silence alone. It works with the turn detectors that read the transcript (MultilingualModel, EnglishModel), not the streaming audio ones. Tested with livekit-agents 1.8.11.
+When LiveKit asks whether the caller has finished and a number is clearly unfinished, it answers "not finished", so LiveKit waits up to `max_delay` instead of `min_delay`; the caller carrying on cancels the wait as usual. Otherwise the wrapped model answers, unchanged. LiveKit passes the turn detector the conversation so far, so the agent's question is picked up without any extra wiring. `NumberHoldTurnDetector()` with no model works for agents that end turns on silence alone. This one is for the turn detectors that read the transcript (MultilingualModel, EnglishModel). Tested with livekit-agents 1.8.11.
 
-Two checks, both run with `python` from a LiveKit environment:
+For LiveKit's audio turn detector (`inference.TurnDetector`):
+
+```python
+from livekit_numhold_audio import NumberHoldAudioTurnDetector
+
+detector = NumberHoldAudioTurnDetector()  # same arguments as inference.TurnDetector
+session = AgentSession(..., turn_handling={"turn_detection": detector})
+detector.attach(session)  # before session.start()
+```
+
+That detector never sees the words, so the hold follows the session's live transcript. It needs an STT in the session, and one detector per session. A hold lasts `max_delay` (2.5 s by default with this detector). Tested with livekit-agents 1.9.7. The scores in the table are for v1-mini, the model that runs on your own machine; the cloud v1 model was not scored.
+
+Three checks, all run with `python` from a LiveKit environment:
 
 - `eval/livekit_session_check.py` runs a real `AgentSession` with LiveKit's own fake VAD, STT, LLM and TTS (needs a livekit/agents checkout beside this repo). A caller says "my mobile number is nine eight four zero one", pauses 1 s, then "two three four five six". Tuned to reply fast, the agent gets two turns without the hold and answers half the number. With `NumberHoldTurnDetector` it gets one turn with all ten digits. A turn with no number is left alone.
+- `eval/livekit_audio_session_check.py` does the same for the audio detector, with the model replaced by one that always says "finished". It also checks that a number the caller never finishes is let go after `max_delay` and doesn't hold the next turn.
 - `eval/livekit_model_check.py` wraps the real MultilingualModel. The model alone already waits after "nine eight four zero one" (0.001, below its English threshold of 0.011), but says "finished" after the PIN code's "six zero zero" (0.075). The wrapper holds there, and returns exactly the model's answer everywhere else.
 
 ## The rule on its own
@@ -100,6 +114,7 @@ Re-score from the included per-pause data. This takes a few seconds and needs no
 
 ```
 python eval/fix_eval.py
+python eval/lk_audio_turns.py compare    # LiveKit's audio turn detector
 ```
 
 To rebuild the data from the audio:
@@ -115,6 +130,7 @@ python turns.py analyse      # pause lengths inside numbers -> results/turn_gaps
 python turns.py smartturn    # Smart Turn v3 at every pause (needs pipecat-ai)
 python lk_turns.py export    # pauses for the LiveKit model
 python lk_turns.py score     # LiveKit multilingual turn detector (needs livekit-plugins-turn-detector)
+python lk_audio_turns.py score   # LiveKit audio turn detector (needs livekit-local-inference), about 8 min
 python fix_eval.py
 ```
 
