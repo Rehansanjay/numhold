@@ -33,6 +33,8 @@ Left of the arrow: cut off without numhold. Right: with it.
 
 **On real phone lines:** calls to five voice-AI demo lines in India cut off 1 of 16 paused numbers, but only because the agents waited about 2.1 s after everything. See [docs/real-calls.md](docs/real-calls.md).
 
+**Hinglish spellings:** speech-to-text writes the same digits as "nine eight", "नौ आठ", "nau aath", "नाइन एट" or a mix. numhold reads all of them. With the stored transcripts re-spelled each way, LiveKit's audio detector with numhold cuts off 9 or 10 of the 341 numbers, whichever spelling is used (62 without numhold). Only the spelling is simulated here: the audio is the same, and it hasn't been tested on people speaking Hinglish. Run `python eval/hinglish.py`.
+
 **Turkish phone-line recordings, by someone else:** Doruk Dumlu [ran Smart Turn over Turkish role-play calls](https://github.com/dorukdumlu/santral-numbers/blob/main/streaming/SMART.md). It said "finished" at a pause in 33 of the 41 numbers that had one. numhold wasn't run on this data, so it tests Smart Turn only, and it is small: 30 calls, ten speakers.
 
 **Early-start predictors:** [Rabel Bell](https://github.com/rabellabs/bell-benchmark) doesn't end turns. It starts the LLM early on a guess that the sentence is finished, and drops that reply if the caller keeps talking. Rabel ran Bell over the same 461 pauses ([results](https://github.com/rabellabs/bell-benchmark/issues/1)). It guessed "finished" at 4 of them (0.9%: English 3 of 160, Hindi 1 of 301), all mid-number. Each guess costs one LLM call that gets thrown away; it never cuts the caller off. numhold holds 3 of the 4. The other was a full ten-digit number the caller then added to. It held 2 until it learned to read numbers said in groups, such as "eight crore forty seven...".
@@ -103,7 +105,7 @@ number_in_progress("9840012345", asked="What's your mobile number?")
 ## Limits
 
 - The clips are people **reading prompted sentences** (AI4Bharat Svarah and Lahaja), resampled to 8 kHz. They are not real phone calls. The phone band isn't the cause: on the original 16 kHz audio Smart Turn still cuts off 27% of numbers (English 24%, Hindi 30%). Callers reading a number off a card probably pause longer than this, so real cut-off rates may be higher.
-- English and Hindi only. It knows mobile numbers, PIN codes, OTPs, Aadhaar, UAN, IFSC, and generic "number / ID / account". It works on digits said one at a time, written as digits, or read in groups after a lead-in ("ninety eight four zero", "eight crore forty seven"; English group words only). It does not hold for amounts ("twenty thousand").
+- English and Hindi only, including Hindi digits in Latin letters and English digits in Devanagari. It knows mobile numbers, PIN codes, OTPs, Aadhaar, UAN, IFSC, and generic "number / ID / account". It works on digits said one at a time, written as digits, or read in groups after a lead-in ("ninety eight four zero", "eight crore forty seven"; English group words in Latin letters only, so not "अट्ठानवे" or "नाइंटी एट"). It does not hold for amounts ("twenty thousand").
 - It reads the transcript, so it can only hold if the speech-to-text has caught up with the words before the pause. In the live tests (Deepgram streaming) it had.
 - Agents that wait a long time before replying (1.5 s and more) rarely cut people off. They pay for it on every reply instead. numhold is for agents that want to reply fast.
 - Smart Turn's numbers move a little with the onnxruntime version: 30% with onnxruntime 1.31, 32% with 1.24, on the same model file. Scores near the 0.5 threshold flip.
@@ -115,6 +117,7 @@ Re-score from the included per-pause data. This takes a few seconds and needs no
 ```
 python eval/fix_eval.py
 python eval/lk_audio_turns.py compare    # LiveKit's audio turn detector
+python eval/hinglish.py                  # the same, with Hinglish spellings
 ```
 
 To rebuild the data from the audio:

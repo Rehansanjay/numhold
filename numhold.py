@@ -9,6 +9,7 @@ It works on the transcript, so it needs no audio model and adds no latency to
 turns that have nothing to do with numbers.
 """
 import re
+import unicodedata
 
 MAX_HOLD_S = 2.0
 
@@ -33,6 +34,17 @@ DIGIT_WORDS = {
     "शून्य": "0", "ज़ीरो": "0", "जीरो": "0", "एक": "1", "दो": "2", "तीन": "3", "चार": "4",
     "पांच": "5", "पाँच": "5", "छह": "6", "छः": "6", "छे": "6", "चे": "6", "सात": "7", "आठ": "8", "नौ": "9",
 }
+# Hinglish: Hindi digits in Latin letters, and English digits in Devanagari. Many of these
+# are ordinary words too ("do" is also "give", "एट" also "at"), so one of them on its own
+# only counts right after a lead-in or the agent's question.
+HINGLISH_DIGITS = {
+    "shunya": "0", "sunya": "0", "ek": "1", "do": "2", "teen": "3", "char": "4", "chaar": "4",
+    "paanch": "5", "panch": "5", "chhe": "6", "chhah": "6", "cheh": "6", "chah": "6", "che": "6",
+    "saat": "7", "aath": "8", "nau": "9",
+    "वन": "1", "टू": "2", "थ्री": "3", "फोर": "4", "फाइव": "5", "फाईव": "5", "सिक्स": "6",
+    "सेवन": "7", "एट": "8", "ऐट": "8", "नाइन": "9", "नाईन": "9",
+}
+DIGIT_WORDS.update(HINGLISH_DIGITS)
 REPEAT = {"double": 2, "triple": 3, "डबल": 2, "ट्रिपल": 3}
 # Numbers read in groups: "ninety eight four zero", "eight crore forty seven ...".
 TEENS = {"ten": "10", "eleven": "11", "twelve": "12", "thirteen": "13", "fourteen": "14",
@@ -48,6 +60,8 @@ DEV = str.maketrans("०१२३४५६७८९", "0123456789")
 
 def _tokens(text):
     text = text.lower().translate(DEV).replace("।", " ")
+    # speech-to-text writes the nukta or leaves it out ("फ़ोर", "फोर"): read both the same way
+    text = unicodedata.normalize("NFC", text).replace("\u093c", "")
     text = re.sub(r"(?<=[a-z])(?=\d)|(?<=\d)(?=[a-z])", " ", text)
     return re.findall(r"[\wऀ-ॣ०-ॿ']+|[:\-]", text)
 
@@ -81,6 +95,15 @@ def _trailing_digits(tokens, scale=True):
 
 def _is_number_word(t):
     return t.isdigit() or t in DIGIT_WORDS or t in TEENS or t in TENS
+
+
+def _lone_hinglish(tokens, start, announced):
+    """True if the "number" is a single word that is more likely an ordinary one."""
+    run = tokens[start:]
+    if run[-1] == "do":
+        # "apna number do" asks for a number, even right after a lead-in; "what does one do"
+        return len(run) == 1 or (len(run) == 2 and not announced)
+    return len(run) == 1 and run[0] in HINGLISH_DIGITS and not announced
 
 
 def _cue_before(tokens, end):
@@ -119,6 +142,8 @@ def number_in_progress(text, asked=""):
         lengths = _cue_before(tokens, len(tokens))
         return (True, "lead-in, no digits yet") if lengths else (False, "")
     lengths = _cue_before(tokens, start)
+    if _lone_hinglish(tokens, start, lengths or (asked and _asked_for(asked))):
+        return False, ""
     if lengths is None and asked:
         lengths = _asked_for(asked)
         if lengths and len(digits) < min(lengths):
@@ -145,5 +170,6 @@ def number_in_progress(text, asked=""):
 if __name__ == "__main__":
     for s in ["my phone number is", "my phone number is 98400", "my phone number is 9840012345",
               "pin code six zero zero", "pin code 600041", "otp is 4471", "मेरा मोबाइल नंबर नौ आठ चार",
+              "mera number nau aath chaar", "मेरा नंबर नाइन एट फोर", "apna number do",
               "can you help me", "I want 2 tickets", "tracking id double nine five seven"]:
         print(f"{s!r:45} -> {number_in_progress(s)}")
