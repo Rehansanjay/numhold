@@ -51,10 +51,60 @@ TEENS = {"ten": "10", "eleven": "11", "twelve": "12", "thirteen": "13", "fourtee
          "fifteen": "15", "sixteen": "16", "seventeen": "17", "eighteen": "18", "nineteen": "19"}
 TENS = {"twenty": "2", "thirty": "3", "forty": "4", "fourty": "4", "fifty": "5", "sixty": "6",
         "seventy": "7", "eighty": "8", "ninety": "9"}
+# English groups in Devanagari: "नाइंटी एट फोर ज़ीरो".
+TEENS.update({"टेन": "10", "इलेवन": "11", "ट्वेल्व": "12", "थर्टीन": "13", "फोर्टीन": "14", "फॉर्टीन": "14",
+              "फिफ्टीन": "15", "सिक्सटीन": "16", "सिक्स्टीन": "16", "सेवनटीन": "17", "सेवेंटीन": "17",
+              "एटीन": "18", "एइटीन": "18", "नाइनटीन": "19", "नाइंटीन": "19", "नाइन्टीन": "19"})
+TENS.update({"ट्वेंटी": "2", "ट्वेन्टी": "2", "थर्टी": "3", "फोर्टी": "4", "फॉर्टी": "4", "फिफ्टी": "5",
+             "सिक्सटी": "6", "सिक्स्टी": "6", "सेवंटी": "7", "सेवेंटी": "7", "सेवनटी": "7", "सेवेन्टी": "7",
+             "एटी": "8", "एट्टी": "8", "एइटी": "8", "नाइंटी": "9", "नाइन्टी": "9", "नाइनटी": "9", "नाईंटी": "9"})
+# Hindi has its own word for every number from 10 to 99, so "अट्ठानवे" is already both
+# digits of 98. One row per ten; "/" separates spellings that `_fold` doesn't bring together.
+# "saath" (60) is left out in Latin letters: it is far more often "with", or 7 misspelled.
+HINDI_GROUPS = """
+दस ग्यारह बारह तेरह चौदह पंद्रह सोलह सत्रह अठारह उन्नीस
+बीस इक्कीस बाईस तेईस चौबीस पच्चीस छब्बीस सत्ताईस अट्ठाईस उनतीस/उन्तीस
+तीस इकतीस/इकत्तीस बत्तीस तैंतीस/तेंतीस चौंतीस पैंतीस छत्तीस सैंतीस अड़तीस उनतालीस/उन्तालीस/उनचालीस
+चालीस इकतालीस बयालीस/बियालीस तैंतालीस/तेतालीस चौवालीस/चवालीस पैंतालीस छियालीस/छयालीस सैंतालीस अड़तालीस उनचास/उनपचास
+पचास इक्यावन बावन तिरपन/तिरेपन चौवन/चौअन पचपन छप्पन सत्तावन अट्ठावन उनसठ
+साठ इकसठ बासठ तिरसठ/तिरेसठ चौंसठ पैंसठ छियासठ/छाछठ सड़सठ/सरसठ अड़सठ उनहत्तर
+सत्तर इकहत्तर बहत्तर तिहत्तर चौहत्तर पचहत्तर छिहत्तर सतहत्तर अठहत्तर उनासी/उन्यासी
+अस्सी इक्यासी बयासी तिरासी चौरासी पचासी छियासी सत्तासी अट्ठासी नवासी
+नब्बे इक्यानवे बानवे तिरानवे चौरानवे पचानवे छियानवे सत्तानवे अट्ठानवे निन्यानवे
+"""
+LATIN_GROUPS = """
+das/dus gyarah/gyara barah terah chaudah pandrah/pandra solah satrah atharah/athara unnis
+bis ikkis bais teis chaubis pachis chabbis sattais atthais untis/unatis
+tis ikattis/iktis battis taintis/tentis/tetis chauntis/chautis paintis chattis saintis adtis/artis untalis/unchalis
+chalis iktalis bayalis taintalis/tetalis chauvalis/chavalis paintalis chiyalis saintalis adtalis/artalis unchas
+pachas ikyavan bavan tirpan chauvan pachpan chappan sattavan atthavan unsath
+- iksath basath tirsath chausath/chaunsath painsath chiyasath sadsath/sarsath adsath/arsath unhattar
+sattar ikhattar bahattar tihattar chauhattar pachhattar chihattar satahattar/sathattar athhattar unasi/unyasi
+assi ikyasi bayasi tirasi chaurasi pachasi chiyasi sattasi atthasi navasi
+nabbe ikyanve banve tiranve chauranve pachanve/panchanve chiyanve sattanve atthanve ninyanve
+"""
+
+
+def _fold(word):
+    """Bring the usual spellings of a Hindi number word together: "अट्ठानवे", "अठानबे" -> "अठानवे"."""
+    if word[:1].isascii():
+        for a, b in (("aa", "a"), ("ee", "i"), ("w", "v"), ("chh", "ch"), ("tth", "th"), ("tt", "th")):
+            word = word.replace(a, b)
+        word = re.sub(r"(.)\1", r"\1", word)
+        return re.sub(r"an(a?[vb]e?|[vb]e)$", "anve", word)
+    word = re.sub("[\u0901\u0902\u093c]|न\u094d(?=[क-णत-धप-भस])", "", word)  # पैंतीस / पैतीस, पन्द्रह / पंद्रह
+    word = re.sub("ट\u094dठ|ठ\u094dठ", "ठ", word)
+    word = re.sub("(.)\u094d\\1", r"\1", word)
+    return re.sub("ानबे$", "ानवे", word).replace("ाई", "ाइ").replace("ेई", "ेइ")
+
+
+GROUPS = {_fold(w): str(n) for table in (HINDI_GROUPS, LATIN_GROUPS)
+          for n, words in enumerate(table.split(), 10) for w in words.split("/") if w != "-"}
 # Scale words inside a number. They add no digits of their own, so counting skips them;
 # a count that comes out short only makes the rule hold a little longer.
 SCALE = {"hundred", "thousand", "lakh", "lac", "lakhs", "crore", "crores",
-         "सौ", "हज़ार", "हजार", "लाख", "करोड़", "करोड"}
+         "सौ", "हज़ार", "हजार", "लाख", "करोड़", "करोड",
+         "sau", "hazar", "hazaar", "hajar", "karod"}
 DEV = str.maketrans("०१२३४५६७८९", "0123456789")
 
 
@@ -77,8 +127,8 @@ def _trailing_digits(tokens, scale=True):
         elif t in DIGIT_WORDS:
             digits = DIGIT_WORDS[t] + digits
             unit = digits[0] != "0"
-        elif t in TEENS:
-            digits = TEENS[t] + digits
+        elif _group(t):
+            digits = _group(t) + digits
         elif t in TENS:
             # "forty seven" is two digits; "forty" on its own is "40"
             digits = TENS[t] + ("" if unit_next else "0") + digits
@@ -93,8 +143,13 @@ def _trailing_digits(tokens, scale=True):
     return digits, i
 
 
+def _group(t):
+    """The two digits of a word like "eighteen" or "अट्ठानवे", or None."""
+    return TEENS.get(t) or GROUPS.get(_fold(t))
+
+
 def _is_number_word(t):
-    return t.isdigit() or t in DIGIT_WORDS or t in TEENS or t in TENS
+    return t.isdigit() or t in DIGIT_WORDS or t in TENS or _group(t) is not None
 
 
 def _lone_hinglish(tokens, start, announced):
@@ -171,5 +226,6 @@ if __name__ == "__main__":
     for s in ["my phone number is", "my phone number is 98400", "my phone number is 9840012345",
               "pin code six zero zero", "pin code 600041", "otp is 4471", "मेरा मोबाइल नंबर नौ आठ चार",
               "mera number nau aath chaar", "मेरा नंबर नाइन एट फोर", "apna number do",
+              "मेरा नंबर अट्ठानवे चालीस", "mera number attanve chalis", "नंबर नाइंटी एट फोर", "main pachis saal ka",
               "can you help me", "I want 2 tickets", "tracking id double nine five seven"]:
         print(f"{s!r:45} -> {number_in_progress(s)}")
