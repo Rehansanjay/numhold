@@ -37,6 +37,8 @@ Left of the arrow: cut off without numhold. Right: with it.
 
 **Numbers read in pairs:** 98 40 is often said as "अट्ठानवे चालीस", "atthanve chalis" or "नाइंटी एट फोर्टी". numhold knows the Hindi words for 10 to 99 in both scripts, with their common spellings. With the same transcripts re-spelled in pairs, 9 or 10 of the 341 numbers are cut off; before these words were added it was 21 to 32. The re-spelling uses numhold's own word list, so this shows the rule works on words it knows, not how often speech-to-text writes a spelling it doesn't.
 
+**What speech-to-text writes for pairs:** `eval/pairs_stt.py` has a synthetic voice say 24 made-up mobile numbers at 8 kHz, 20 of them in pairs, with a pause partway, streamed live to Deepgram nova-3. With `language=hi`, Hindi pairs came back as Hindi words ("अट्ठासी चौरासी") and English pairs as digits ("76 73"). Half a second into the pause, numhold held on all 12 Hindi-pair numbers; the version without these words held on 1. With `language=multi` it held on 11 of 12, but Deepgram got all ten digits right on only 7 of the 12, against 12 of 12 with `hi`. That is a small test with computer voices, not callers.
+
 **Turkish phone-line recordings, by someone else:** Doruk Dumlu [ran Smart Turn over Turkish role-play calls](https://github.com/dorukdumlu/santral-numbers/blob/main/streaming/SMART.md). It said "finished" at a pause in 33 of the 41 numbers that had one. numhold wasn't run on this data, so it tests Smart Turn only, and it is small: 30 calls, ten speakers.
 
 **Early-start predictors:** [Rabel Bell](https://github.com/rabellabs/bell-benchmark) doesn't end turns. It starts the LLM early on a guess that the sentence is finished, and drops that reply if the caller keeps talking. Rabel ran Bell over the same 461 pauses ([results](https://github.com/rabellabs/bell-benchmark/issues/1)). It guessed "finished" at 4 of them (0.9%: English 3 of 160, Hindi 1 of 301), all mid-number. Each guess costs one LLM call that gets thrown away; it never cuts the caller off. numhold holds 3 of the 4. The other was a full ten-digit number the caller then added to. It held 2 until it learned to read numbers said in groups, such as "eight crore forty seven...".
@@ -120,6 +122,7 @@ Re-score from the included per-pause data. This takes a few seconds and needs no
 python eval/fix_eval.py
 python eval/lk_audio_turns.py compare    # LiveKit's audio turn detector
 python eval/hinglish.py                  # the same, with Hinglish spellings
+python eval/pairs_stt.py score           # Hindi number pairs, from saved Deepgram transcripts
 ```
 
 To rebuild the data from the audio:
