@@ -39,6 +39,8 @@ Left of the arrow: cut off without numhold. Right: with it.
 
 **What speech-to-text writes for pairs:** `eval/pairs_stt.py` has a synthetic voice say 24 made-up mobile numbers at 8 kHz, 20 of them in pairs, with a pause partway, streamed live to Deepgram nova-3. With `language=hi`, Hindi pairs came back as Hindi words ("अट्ठासी चौरासी") and English pairs as digits ("76 73"). Half a second into the pause, numhold held on all 12 Hindi-pair numbers; the version without these words held on 1. With `language=multi` it held on 11 of 12, but Deepgram got all ten digits right on only 7 of the 12, against 12 of 12 with `hi`. That is a small test with computer voices, not callers.
 
+**In a Pipecat pipeline:** `eval/pipecat_pairs_check.py` plays those 12 Hindi-pair numbers, each with a 1.5 s pause partway, through Pipecat 1.19's own turn handling with Smart Turn v3. Pipecat replied in the middle of 11 of them. With numhold it replied in the middle of none, and answered just as fast once the number was finished (median about 0.5 s either way). Same computer voices, and the words were supplied rather than transcribed.
+
 **Turkish phone-line recordings, by someone else:** Doruk Dumlu [ran Smart Turn over Turkish role-play calls](https://github.com/dorukdumlu/santral-numbers/blob/main/streaming/SMART.md). It said "finished" at a pause in 33 of the 41 numbers that had one. numhold wasn't run on this data, so it tests Smart Turn only, and it is small: 30 calls, ten speakers.
 
 **Early-start predictors:** [Rabel Bell](https://github.com/rabellabs/bell-benchmark) doesn't end turns. It starts the LLM early on a guess that the sentence is finished, and drops that reply if the caller keeps talking. Rabel ran Bell over the same 461 pauses ([results](https://github.com/rabellabs/bell-benchmark/issues/1)). It guessed "finished" at 4 of them (0.9%: English 3 of 160, Hindi 1 of 301), all mid-number. Each guess costs one LLM call that gets thrown away; it never cuts the caller off. numhold holds 3 of the 4. The other was a full ten-digit number the caller then added to. It held 2 until it learned to read numbers said in groups, such as "eight crore forty seven...".
@@ -106,6 +108,8 @@ number_in_progress("9840012345", asked="What's your mobile number?")
 # (False, '')
 ```
 
+`digits_at_end(text)` returns the digits themselves (`"मेरा नंबर अस्सी उनतीस साठ"` → `"802960"`). Pass them to the LLM with the words: in test calls the transcript had all ten digits, and the model still told the caller it had heard six or eight.
+
 ## Limits
 
 - The clips are people **reading prompted sentences** (AI4Bharat Svarah and Lahaja), resampled to 8 kHz. They are not real phone calls. The phone band isn't the cause: on the original 16 kHz audio Smart Turn still cuts off 27% of numbers (English 24%, Hindi 30%). Callers reading a number off a card probably pause longer than this, so real cut-off rates may be higher.
@@ -123,6 +127,7 @@ python eval/fix_eval.py
 python eval/lk_audio_turns.py compare    # LiveKit's audio turn detector
 python eval/hinglish.py                  # the same, with Hinglish spellings
 python eval/pairs_stt.py score           # Hindi number pairs, from saved Deepgram transcripts
+python eval/pipecat_pairs_check.py       # the same numbers through Pipecat (needs the audio from pairs_stt.py)
 ```
 
 To rebuild the data from the audio:

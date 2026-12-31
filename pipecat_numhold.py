@@ -23,7 +23,7 @@ AgentTextRecorder is optional but matters on real calls: callers usually answer
 "what's your mobile number?" with digits alone, and the expected length of the
 number is in the question.
 
-Tested with Pipecat 1.15.
+Tested with Pipecat 1.15 and 1.19.
 """
 import asyncio
 from collections.abc import Callable

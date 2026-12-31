@@ -222,6 +222,15 @@ def number_in_progress(text, asked=""):
     return False, ""
 
 
+def digits_at_end(text):
+    """The digits the transcript ends with: "मेरा नंबर अस्सी उनतीस साठ" -> "802960". "" if none.
+
+    Give these to the LLM along with the words. Models read number pairs well but
+    miscount them ("I heard six digits" after all ten).
+    """
+    return _trailing_digits(_tokens(text), scale=False)[0]
+
+
 if __name__ == "__main__":
     for s in ["my phone number is", "my phone number is 98400", "my phone number is 9840012345",
               "pin code six zero zero", "pin code 600041", "otp is 4471", "मेरा मोबाइल नंबर नौ आठ चार",
